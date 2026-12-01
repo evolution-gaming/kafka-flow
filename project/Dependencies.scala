@@ -33,11 +33,13 @@ object Dependencies {
     // comes from `skafka` via `kafka-clients`, which still brings 1.10.2
     val lz4 = "at.yawk.lz4" % "lz4-java" % "1.14.1"
 
-    // Raises Jackson for the `journal` module, which gets 2.14.3 from `kafka-journal` and has no `scassandra` on its
-    // classpath to pin anything newer, and for `persistence-cassandra-v4`, which gets 2.20.1 from the Java driver 4.
-    // The version matches what `scassandra` resolves to, so that the build-wide `dependencyOverrides` does not drag
-    // `persistence-cassandra` down to an older Jackson than it gets today.
-    // Pins `jackson-core` and `jackson-databind` only; `jackson-annotations` and `jackson-datatype-*` stay at 2.14.3.
+    // Raises Jackson for `persistence-cassandra-v4`, which gets 2.20.1 from the Java driver 4.
+    // The `journal` module gets all of its Jackson artifacts from `kafka-journal`, including `jackson-module-scala`
+    // and `jackson-datatype-*`, which are not pinned here. `jackson-module-scala` refuses to work with
+    // `jackson-databind` of another minor version, so the pin must stay on the minor version `kafka-journal` brings
+    // (2.23.x as of 11.3.0).
+    // The version also matches what `scassandra` resolves to, so that the build-wide `dependencyOverrides` does not
+    // drag `persistence-cassandra` down to an older Jackson than it gets today.
     private val jacksonVersion = "2.23.0"
     val jackson = Seq(
       "com.fasterxml.jackson.core" % "jackson-core"     % jacksonVersion,

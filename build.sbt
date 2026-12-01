@@ -237,6 +237,9 @@ lazy val journal = (project in file("kafka-journal"))
   .settings(commonSettings)
   .settings(
     name := "kafka-flow-kafka-journal",
+    // `kafka-journal` 11.3.0 raises `jackson-module-scala` from 2.22.4 to 2.23.0, which Jackson's versioning scheme
+    // treats as a breaking change. TODO remove after the next release
+    versionPolicyIntention := Compatibility.None,
     libraryDependencies ++= Seq(
       KafkaJournal.journal,
       Testing.munit % Test,
