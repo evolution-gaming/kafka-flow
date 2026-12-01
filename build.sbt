@@ -237,7 +237,6 @@ lazy val journal = (project in file("kafka-journal"))
   .settings(commonSettings)
   .settings(
     name := "kafka-flow-kafka-journal",
-    versionPolicyIntention := Compatibility.None,
     libraryDependencies ++= Seq(
       KafkaJournal.journal,
       Testing.munit % Test,
