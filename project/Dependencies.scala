@@ -31,7 +31,7 @@ object Dependencies {
     */
   object Pinned {
     // comes from `skafka` via `kafka-clients`, which still brings 1.10.2
-    val lz4 = "at.yawk.lz4" % "lz4-java" % "1.14.1"
+    val lz4 = "at.yawk.lz4" % "lz4-java" % "1.15.0"
 
     // Raises Jackson for the `journal` module, which gets 2.14.3 from `kafka-journal` and has no `scassandra` on its
     // classpath to pin anything newer, and for `persistence-cassandra-v4`, which gets 2.20.1 from the Java driver 4.
