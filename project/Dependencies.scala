@@ -59,7 +59,7 @@ object Dependencies {
   }
 
   object KafkaJournal {
-    private val version = "11.4.0"
+    private val version = "11.4.1"
     val journal         = "com.evolution" %% "kafka-journal" % version
   }
 
