@@ -70,7 +70,7 @@ object Dependencies {
   }
 
   object PureConfig {
-    private val version    = "0.17.11"
+    private val version    = "0.17.12"
     lazy val Generic       = "com.github.pureconfig" %% "pureconfig-generic"        % version
     lazy val GenericScala3 = "com.github.pureconfig" %% "pureconfig-generic-scala3" % version
   }
