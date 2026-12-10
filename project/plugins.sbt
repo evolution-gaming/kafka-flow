@@ -1,4 +1,4 @@
-addSbtPlugin("org.scoverage" % "sbt-scoverage" % "2.4.4")
+addSbtPlugin("org.scoverage" % "sbt-scoverage" % "2.4.5")
 
 // This sets the 'version' property based on the git tag during release process to publish the right version
 addSbtPlugin("com.github.sbt" % "sbt-dynver" % "5.2.0")
