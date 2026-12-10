@@ -86,6 +86,8 @@ lazy val core = (project in file("core"))
   .settings(commonSettings)
   .settings(
     name := "kafka-flow",
+    // The per-class loggers of KeyContext break binary compatibility. TODO remove after the next major release
+    versionPolicyIntention := Compatibility.None,
     libraryDependencies ++= Seq(
       Cats.core,
       Cats.mtl,
