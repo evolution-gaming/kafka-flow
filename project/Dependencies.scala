@@ -34,7 +34,7 @@ object Dependencies {
     val lz4 = "at.yawk.lz4" % "lz4-java" % "1.16.0"
 
     // Aligns Jackson for all necessary modules (different modules get it via different transitive dependencies)
-    private val jacksonVersion = "2.23.0"
+    private val jacksonVersion = "2.23.1"
     val jackson = Seq(
       "com.fasterxml.jackson.core" % "jackson-core"     % jacksonVersion,
       "com.fasterxml.jackson.core" % "jackson-databind" % jacksonVersion,
