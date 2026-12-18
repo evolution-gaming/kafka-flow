@@ -4,7 +4,7 @@ object Dependencies {
 
   val catsHelper        = "com.evolutiongaming" %% "cats-helper"         % "3.13.2"
   val catsHelperLogback = "com.evolutiongaming" %% "cats-helper-logback" % "3.13.2"
-  val smetrics          = "com.evolutiongaming" %% "smetrics"            % "3.0.0"
+  val smetrics          = "com.evolutiongaming" %% "smetrics"            % "3.1.0"
   val scache            = "com.evolution"       %% "scache"              % "6.0.2"
   val skafka            = "com.evolutiongaming" %% "skafka"              % "21.0.6"
   val sstream           = "com.evolutiongaming" %% "sstream"             % "1.3.0"
