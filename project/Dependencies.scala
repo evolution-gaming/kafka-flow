@@ -31,7 +31,7 @@ object Dependencies {
     */
   object Pinned {
     // comes from `skafka` via `kafka-clients`, which still brings 1.10.2
-    val lz4 = "at.yawk.lz4" % "lz4-java" % "1.16.0"
+    val lz4 = "at.yawk.lz4" % "lz4-java" % "1.17.0"
 
     // Aligns Jackson for all necessary modules (different modules get it via different transitive dependencies)
     private val jacksonVersion = "2.23.1"
