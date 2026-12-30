@@ -104,10 +104,11 @@ Key points:
   step is rerouted to the **producer**, so the offset is committed only inside the transaction (above).
   The consumer-commit path still runs each poll cycle but now finds nothing staged — a no-op — so the
   partition is never committed through the consumer.
-- Both the write and the offset-only commit are **synchronous** — there is no background committer, so
-  the call itself drives the transaction and blocks on its outcome. That blocking is what lets a fence
-  (`CommitFailedException`) propagate into the flow and crash a stale owner, rather than being lost on a
-  fire-and-forget commit thread.
+- Both the write and the offset-only commit are **synchronous** — no background committer advances the
+  offset, so the call itself drives the transaction and blocks on its outcome. That blocking is what
+  lets a fence (`CommitFailedException`) propagate into the flow and crash a stale owner, rather than
+  being lost on a fire-and-forget commit thread. The one exception is the hourly keep-alive of the
+  `transactional.id`: it re-commits the current offset, never advances it, and only logs a failure.
 - The fence is per **member + generation**, not per partition: the coordinator checks the committer's
   generation, not which partitions it still owns, so a member still on the current generation cannot be
   stopped from committing a partition it just lost. That is closed client-side: a revoked partition's
