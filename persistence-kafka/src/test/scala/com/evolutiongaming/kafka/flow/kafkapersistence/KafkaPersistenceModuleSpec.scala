@@ -71,6 +71,40 @@ class KafkaPersistenceModuleSpec extends FunSuite {
     test.unsafeRunSync()
   }
 
+  test("an idle partition keeps its transactional.id alive by re-committing the latest offset") {
+    val test = for {
+      events <- Ref.of[IO, Vector[GroupCommitSpec.Event]](Vector.empty)
+      producerOf = new ProducerOf[IO] {
+        def apply(config: ProducerConfig): Resource[IO, Producer[IO]] =
+          Resource.pure(GroupCommitSpec.recordingProducer(events))
+      }
+      config = KafkaPersistenceModule.TransactionalConfig(
+        consumerConfig        = ConsumerConfig(),
+        producerConfig        = ProducerConfig(),
+        transactionalIdPrefix = "app",
+        snapshotTopic         = "state-topic",
+      )
+      assignment = PartitionAssignment[IO](
+        topicPartition = TopicPartition("input-topic", Partition.min),
+        assignedAt     = Offset.min,
+        groupMetadata  = IO.pure(ConsumerGroupMetadata.Empty.some),
+      )
+      latest = Offset.unsafe(5)
+      _ <- KafkaPersistenceModule
+        .cachingTransactional[IO, String](unusedConsumerOf, producerOf, config, assignment)
+        .use(_.scheduleCommit.traverse_(_.schedule(latest)) *> IO.sleep(150.minutes))
+      log <- events.get
+    } yield {
+      // the scheduled commit, then one keep-alive per hour
+      assertEquals(
+        log.collect { case GroupCommitSpec.Event.Offsets(offset, _) => offset }.toList,
+        List.fill(3)(latest)
+      )
+      assertEquals(log.count(_ == GroupCommitSpec.Event.Commit), 3)
+    }
+    TestControl.executeEmbed(test).unsafeRunSync()
+  }
+
   test("the module's recovery read is read_committed from earliest, suffixed, offsets-neutral, and deadline-enabled") {
     // a parked recovery driven through keysOf.all: the captured configs and the stall error pin the wiring
     val tp    = TopicPartition("state-topic", Partition.min)

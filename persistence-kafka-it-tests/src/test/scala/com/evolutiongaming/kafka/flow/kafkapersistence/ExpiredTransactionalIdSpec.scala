@@ -20,7 +20,7 @@ import scala.jdk.CollectionConverters.*
 /** Reproduces the failure of a partition that has been idle for longer than the broker's
   * `transactional.id.expiration.ms` (7 days by default). The broker forgets a `transactional.id` that runs no
   * transactions, even while its producer is alive, and the first transaction after that puts the producer in a fatal
-  * state.
+  * state. The keep-alive in [[KafkaPersistenceModule.cachingTransactional]] prevents it.
   */
 class ExpiredTransactionalIdSpec extends ForAllKafkaSuite {
 
@@ -72,15 +72,15 @@ class ExpiredTransactionalIdSpec extends ForAllKafkaSuite {
       fail("expected the first transaction after the expiry to fail, but it succeeded")
   }
 
-  private def testExpiry(operation: String)(run: (Transactional, KafkaKey) => IO[Unit]): Unit =
-    test(s"$operation fails after the broker expired the transactional.id, until the producer is replaced") {
-      val prefix          = s"expired-transactional-id-${operation.replace(' ', '-')}"
+  private def testIdle(name: String, prefix: String)(
+    run: (Resource[IO, Transactional], String, KafkaKey) => IO[Unit]
+  ): Unit =
+    test(name) {
       val transactionalId = s"$prefix-tx"
       val stateTopic      = s"$prefix-state-topic"
       val inputTopic      = s"input-$stateTopic"
       val groupId         = s"$prefix-group"
       val inputPartition  = TopicPartition(inputTopic, Partition.min)
-      val key             = KafkaKey("app-id", groupId, inputPartition, "key1")
 
       val test = createTopic(stateTopic, 1) *> createTopic(inputTopic, 1) *>
         withJoinedConsumer(groupId, inputTopic) { groupMetadata =>
@@ -94,22 +94,39 @@ class ExpiredTransactionalIdSpec extends ForAllKafkaSuite {
               maxWritesPerTransaction = KafkaPersistenceModule.TransactionalConfig.DefaultMaxWritesPerTransaction,
             )
           }
-          for {
-            results <- transactional.use { idle =>
-              awaitExpiry(transactionalId) *> (run(idle, key).attempt, run(idle, key).attempt).tupled
-            }
-            (first, second) = results
-            _               = assertExpired(first)
-            _               = assert(clue(second).isLeft, "expected the producer to stay in its fatal state")
-            // what a restart or a rebalance does: a new producer under the same id
-            _ <- transactional.use(run(_, key))
-          } yield ()
+          run(transactional, transactionalId, KafkaKey("app-id", groupId, inputPartition, "key1"))
         }
 
       test.unsafeRunSync()
     }
 
+  private def testExpiry(operation: String)(run: (Transactional, KafkaKey) => IO[Unit]): Unit =
+    testIdle(
+      name   = s"$operation fails after the broker expired the transactional.id, until the producer is replaced",
+      prefix = s"expired-transactional-id-${operation.replace(' ', '-')}",
+    ) { (transactional, transactionalId, key) =>
+      for {
+        results <- transactional.use { idle =>
+          awaitExpiry(transactionalId) *> (run(idle, key).attempt, run(idle, key).attempt).tupled
+        }
+        (first, second) = results
+        _               = assertExpired(first)
+        _               = assert(clue(second).isLeft, "expected the producer to stay in its fatal state")
+        // what a restart or a rebalance does: a new producer under the same id
+        _ <- transactional.use(run(_, key))
+      } yield ()
+    }
+
   testExpiry("a snapshot write")((transactional, key) => transactional.writeDatabase.persist(key, "state"))
 
   testExpiry("an offset commit")((transactional, _) => transactional.scheduleCommit.schedule(Offset.unsafe(1)))
+
+  testIdle("re-committing the same offset keeps the transactional.id alive", "kept-alive-transactional-id") {
+    (transactional, _, key) =>
+      transactional.use { idle =>
+        // well past the 3s expiry
+        (IO.sleep(1.second) *> idle.scheduleCommit.schedule(Offset.min)).replicateA_(10) *>
+          idle.writeDatabase.persist(key, "state")
+      }
+  }
 }
