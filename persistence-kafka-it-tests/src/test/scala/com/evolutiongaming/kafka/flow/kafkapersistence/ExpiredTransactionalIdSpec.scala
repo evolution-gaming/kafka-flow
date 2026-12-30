@@ -28,10 +28,10 @@ class ExpiredTransactionalIdSpec extends ForAllKafkaSuite {
   override def munitTimeout: Duration = 2.minutes
 
   override def kafkaContainer: KafkaContainer = {
-    val kafka = KafkaContainer()
-    kafka.container.withEnv("KAFKA_TRANSACTIONAL_ID_EXPIRATION_MS", "3000")
-    kafka.container.withEnv("KAFKA_TRANSACTION_REMOVE_EXPIRED_TRANSACTION_CLEANUP_INTERVAL_MS", "1000")
-    kafka
+    val broker = super.kafkaContainer
+    broker.container.withEnv("KAFKA_TRANSACTIONAL_ID_EXPIRATION_MS", "3000")
+    broker.container.withEnv("KAFKA_TRANSACTION_REMOVE_EXPIRED_TRANSACTION_CLEANUP_INTERVAL_MS", "1000")
+    broker
   }
 
   implicit val ioRuntime: IORuntime = IORuntime.global

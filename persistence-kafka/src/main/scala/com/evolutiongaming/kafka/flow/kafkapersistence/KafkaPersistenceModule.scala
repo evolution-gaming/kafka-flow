@@ -260,7 +260,8 @@ object KafkaPersistenceModule {
         )
       )
       // the broker forgets a transactional.id that runs no transactions, which would fail the next write of an idle
-      // partition; re-committing the current offset prevents that. Best-effort: a real commit still fails the flow
+      // partition; re-committing the current offset prevents that (scheduling `assignedAt` never moves it back).
+      // Best-effort: a real commit still fails the flow
       keepAlive = transactional
         .scheduleCommit
         .schedule(assignedAt)

@@ -22,10 +22,10 @@ import scala.jdk.CollectionConverters.*
 abstract class ForAllKafkaSuite extends FunSuite with TestContainersFixtures {
   import cats.effect.unsafe.implicits.global
 
-  // deliberately unpinned - tracking the testcontainers default lets CI surface broker changes that may
-  // warrant code or doc updates; the transactional tests tolerate protocol-version differences
   val kafka = ForAllContainerFixture(kafkaContainer)
 
+  // deliberately unpinned - tracking the testcontainers default lets CI surface broker changes that may
+  // warrant code or doc updates; the transactional tests tolerate protocol-version differences
   /** Override to change broker settings. A `def`, because `kafka` calls it while this class is being initialized. */
   def kafkaContainer: KafkaContainer = KafkaContainer()
 

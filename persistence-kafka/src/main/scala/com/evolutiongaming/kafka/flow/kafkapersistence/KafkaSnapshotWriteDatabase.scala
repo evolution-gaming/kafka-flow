@@ -104,8 +104,8 @@ object KafkaSnapshotWriteDatabase {
       record => submit(writes, record.some)
 
     // offset-only marker: commits the offset even with no writes pending (e.g. on revoke). It rides the markers
-    // lane, not `writes`, so periodic offset commits never displace writes from the per-transaction cap
-    // the offset only moves forward, so a keep-alive can pass an old one
+    // lane, not `writes`, so periodic offset commits never displace writes from the per-transaction cap. The offset
+    // only moves forward, so the keep-alive can schedule an old one
     val scheduleCommit: ScheduleCommit[F] =
       (offset: Offset) => offsetToCommit.update(_ max offset) *> submit(markers, none)
 
