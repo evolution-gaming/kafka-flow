@@ -24,7 +24,10 @@ abstract class ForAllKafkaSuite extends FunSuite with TestContainersFixtures {
 
   // deliberately unpinned - tracking the testcontainers default lets CI surface broker changes that may
   // warrant code or doc updates; the transactional tests tolerate protocol-version differences
-  val kafka = ForAllContainerFixture(KafkaContainer())
+  val kafka = ForAllContainerFixture(kafkaContainer)
+
+  /** Override to change broker settings. A `def`, because `kafka` calls it while this class is being initialized. */
+  def kafkaContainer: KafkaContainer = KafkaContainer()
 
   def createTopic(topic: String, partitions: Int): IO[Unit] = {
     val props = new Properties
