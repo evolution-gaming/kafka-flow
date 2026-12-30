@@ -1,6 +1,7 @@
 package com.evolutiongaming.kafka.flow.kafkapersistence
 
 import cats.Parallel
+import cats.effect.syntax.all.*
 import cats.effect.{Async, Clock, Concurrent, Resource}
 import cats.syntax.all.*
 import com.evolution.scache.Cache
@@ -80,6 +81,9 @@ object KafkaPersistenceModule {
       * clears both configuration bounds at Kafka defaults.
       */
     private[kafkapersistence] val DefaultRecoveryStallTimeout: FiniteDuration = 3.minutes
+
+    /** Must stay below the broker's `transactional.id.expiration.ms` (7 days by default). */
+    private[kafkapersistence] val KeepAliveInterval: FiniteDuration = 1.hour
   }
 
   def caching[F[_]: LogOf: Concurrent: Parallel: Runtime, S](
@@ -255,6 +259,14 @@ object KafkaPersistenceModule {
           maxWritesPerTransaction = maxWritesPerTransaction,
         )
       )
+      // the broker forgets a transactional.id that runs no transactions, which would fail the next write of an idle
+      // partition; re-committing the current offset prevents that (scheduling `assignedAt` never moves it back).
+      // Best-effort: a real commit still fails the flow
+      keepAlive = transactional
+        .scheduleCommit
+        .schedule(assignedAt)
+        .handleErrorWith(e => log.warn(s"keep-alive of transactional producer $transactionalId failed: $e"))
+      _ <- (Async[F].sleep(TransactionalConfig.KeepAliveInterval) *> keepAlive).foreverM[Unit].background
     } yield transactional
   }
 
